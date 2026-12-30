@@ -1,0 +1,48 @@
+/** Original city wedding guides (written for ShadiDate Sindh, not copied). */
+export interface CityGuide {
+  city: string; slug: string; intro: string; areas: string[];
+  budgetNote: string; seasonNote: string; tips: string[];
+}
+export const CITY_GUIDES: CityGuide[] = [
+  { city: "Hyderabad", slug: "hyderabad",
+    intro: "Hyderabad is Sindh's second wedding hub after Karachi, and the easiest place in interior Sindh to find every category in one city — marquees on the bypass and Auto Bhan Road, photographers and makeup studios in Latifabad and Qasimabad, and caterers who regularly serve 500–1,000 guests. Families from Jamshoro, Kotri and Tando Allahyar also book here, so peak winter dates fill earlier than most families expect.",
+    areas: ["Qasimabad", "Latifabad", "Auto Bhan Road", "Saddar", "Bypass / National Highway"],
+    budgetNote: "A mid-range Hyderabad wedding (hall, photography, makeup, decor, catering for ~400 guests) commonly lands between Rs 7–12 lakh in package prices before jewellery and clothes. Marquee per-head catering is usually the biggest swing factor — compare the menu, not just the hall rent.",
+    seasonNote: "November to February is peak season; Fridays and Sundays in December/January can lock 3–4 months ahead. Summer dates are cheaper but check generator and AC capacity in writing.",
+    tips: ["Ask halls whether the quoted price includes catering or is rent-only — both models exist in Hyderabad.",
+      "Confirm generator fuel and backup for the full event hours, especially for bypass marquees.",
+      "Photographers book out before halls do in peak season; lock photo/video right after the date."] },
+  { city: "Sukkur", slug: "sukkur",
+    intro: "Sukkur serves families from Rohri, Khairpur and upper Sindh as well as the city itself, which makes its good halls and photographers busier than its size suggests. Military Road and Shikarpur Road hold most venues; Barrage Colony and Sukkur Township have many studios and salons.",
+    areas: ["Military Road", "Shikarpur Road", "Barrage Colony", "Rohri side", "Sukkur Township"],
+    budgetNote: "Sukkur packages typically run 10–20% below Hyderabad for the same guest count, but premium photographers travel in from Hyderabad/Karachi and charge travel — ask whether travel is included.",
+    seasonNote: "Winter fog can affect late-night travel for guests coming from Khairpur/Rohri; earlier baraat timings help. Peak dates still concentrate in December–February.",
+    tips: ["If guests are crossing from Rohri, confirm parking and late-night exit routes with the hall.",
+      "Ask makeup artists whether bridal trials and family makeup are in the package or charged per head.",
+      "Get the catering menu in writing with per-head rate locked — winter rates change fast."] },
+  { city: "Larkana", slug: "larkana",
+    intro: "Larkana weddings draw family from Qambar, Ratodero and Dokri, and the city's lawns and halls on VIP Road and Station Road handle large guest counts well. Decor and mehndi artists are strong locally; high-end photography is the category families most often book early or bring from Sukkur/Hyderabad.",
+    areas: ["VIP Road", "Station Road", "Resham Gali", "Lahori Mohalla", "Airport Road"],
+    budgetNote: "Large-family weddings are normal here, so per-head catering dominates the budget. A realistic mid-range total for 600 guests is Rs 8–13 lakh in vendor packages; lawn rent alone is a small part of it.",
+    seasonNote: "Heat shapes the calendar: outdoor lawns are comfortable November–February, while summer events need covered, cooled space and later start times.",
+    tips: ["For lawns, confirm shade/covering and what happens if it rains — in the contract, not verbally.",
+      "Book mehndi artists for the full family count, not just the bride, to avoid day-of price surprises.",
+      "Check sound-system and lighting inclusions; they are often separate vendors in Larkana."] },
+  { city: "Nawabshah", slug: "nawabshah",
+    intro: "Nawabshah (Shaheed Benazirabad) is a practical wedding centre for surrounding towns like Sakrand, Daur and Qazi Ahmed. Hospital Road and Sakrand Road hold many halls and caterers, and prices are friendlier than Hyderabad — but the best dates still go first because supply is smaller.",
+    areas: ["Hospital Road", "Sakrand Road", "Mohni Bazaar side", "Qazi Ahmed Road", "Daur Road"],
+    budgetNote: "Families often complete hall + catering + decor + photography within Rs 5–9 lakh for 300–500 guests. The saving versus big cities is real; spend part of it on a better photographer, whose work lasts longest.",
+    seasonNote: "December–January weekends and the post-Eid wedding rush are the tightest. Booking 6–8 weeks ahead is usually enough outside peak, 3 months inside it.",
+    tips: ["Smaller supply means fewer backup options — a written token contract matters more, not less.",
+      "Ask caterers for a tasting or a recent event reference before paying a large token.",
+      "Confirm the hall's finishing time and any extra-hour charges upfront."] },
+  { city: "Mirpurkhas", slug: "mirpurkhas",
+    intro: "Mirpurkhas serves a wide rural catchment — Digri, Kot Ghulam Muhammad, Umerkot side — so wedding dates cluster around harvest income and winter weather. Hyderabad Road marquees handle the biggest events; local photographers and makeup artists are good value if booked before peak weekends.",
+    areas: ["Hyderabad Road", "Satellite Town", "Station Road", "Ring Road side", "Umerkot Road"],
+    budgetNote: "Mirpurkhas is among the most affordable of the five cities: Rs 4–8 lakh covers a solid mid-range package set for 300–500 guests. Transport for out-of-town guests is often the hidden cost — plan it in the budget tracker.",
+    seasonNote: "Post-harvest winter months are peak. Summer heat is extreme; indoor AC halls with verified generator backup are worth the premium from May to August.",
+    tips: ["Verify AC tonnage and generator size for summer dates — visit at event time if possible.",
+      "If family travels far, choose venues with easy bus/coaster parking and clear directions.",
+      "Lock decor themes with photos in the contract so 'same as picture' is enforceable."] },
+];
+export const guideBySlug = (slug: string) => CITY_GUIDES.find((g) => g.slug === slug);
