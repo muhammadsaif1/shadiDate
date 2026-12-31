@@ -17,8 +17,33 @@
   --warning-bg:69 26 3;--warning-fg:252 211 77;
   --error-bg:69 10 10;--error-fg:252 165 165;
   --info-bg:23 37 84;--info-fg:147 197 253}
-html{scroll-behavior:smooth}
-body{@apply bg-surface text-body antialiased;overflow-x:hidden}
+html{scroll-behavior:smooth;scrollbar-gutter:stable}
+/* RTL/mobile overflow guard (Phase 6 root-cause fix): clip horizontal
+   overflow on BOTH html and body. overflow-x:hidden on body alone
+   propagates to the viewport and leaves body itself visible, so an
+   absolutely-positioned element extending past the inline-start edge
+   (the old skip-link at left:-9999px) expanded the scrollable area by
+   ~10000px; in RTL (scroll origin at the right) mobile browsers then
+   anchored the visual viewport in that empty overflow region and all
+   in-flow content appeared gone while position:fixed UI (assistant)
+   stayed pinned. overflow-x:clip clips without creating a scroll
+   container, so position:sticky keeps working. */
+html,body{overflow-x:hidden;overflow-x:clip;max-width:100%}
+body{@apply bg-surface text-body antialiased;overflow-wrap:break-word}
+/* Urdu (Nastaliq): font var is set by next/font in layout.tsx. Nastaliq
+   glyphs are tall and sloped, so they need generous line-height or
+   ascenders/descenders clip inside buttons, chips and cards. */
+html[lang="ur"] body{font-family:var(--font-urdu),"Noto Nastaliq Urdu",serif;line-height:2}
+html[lang="ur"] h1,html[lang="ur"] h2,html[lang="ur"] h3{line-height:1.9}
+html[lang="ur"] .btn,html[lang="ur"] .btn-ghost,html[lang="ur"] .chip{line-height:1.9;padding-top:.35rem;padding-bottom:.35rem}
+html[lang="ur"] input,html[lang="ur"] select,html[lang="ur"] textarea{line-height:1.9}
+/* Numbers, IDs, IBANs, emails, phone numbers, codes and dates must stay
+   left-to-right inside Urdu text or the bidi algorithm reorders them. */
+.ltr{direction:ltr;unicode-bidi:isolate}
+.rtl{direction:rtl;unicode-bidi:isolate}
+[dir="rtl"] input[type="email"],[dir="rtl"] input[type="tel"],
+[dir="rtl"] input[type="number"],[dir="rtl"] input[type="date"],
+[dir="rtl"] input[inputmode="numeric"],[dir="rtl"] input[autocomplete="one-time-code"]{direction:ltr;unicode-bidi:isolate;text-align:left}
 input,select,textarea{@apply w-full min-h-[44px] rounded-lg border border-line bg-raised px-3 py-2 text-body outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 dark:focus:ring-brand-800}
 .btn{@apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 py-2 font-semibold text-white transition hover:bg-brand-700 active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-50}
 .btn-ghost{@apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-brand-600 px-4 py-2 font-semibold text-brand-700 transition hover:bg-brand-100 active:scale-[.98] dark:text-brand-100 dark:hover:bg-brand-800 disabled:opacity-50}
@@ -38,7 +63,23 @@ input,select,textarea{@apply w-full min-h-[44px] rounded-lg border border-line b
 @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 
 .skeleton{@apply animate-pulse rounded-2xl bg-brand-100 dark:bg-brand-800}
-.skip-link{position:absolute;left:-9999px;top:0;z-index:60;background:#a61e4d;color:#fff;padding:.6rem 1rem;border-radius:0 0 .75rem 0;font-weight:700}
-.skip-link:focus{left:0}
+/* Visually-hidden until focused WITHOUT off-screen positioning:
+   left:-9999px was the RTL mobile bug (see overflow guard above). */
+.skip-link{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;z-index:60;background:#a61e4d;color:#fff;padding:.6rem 1rem;border-radius:0 0 .75rem 0;font-weight:700}
+.skip-link:focus{position:fixed;inset-inline-start:0;top:0;width:auto;height:auto;overflow:visible;clip-path:none;white-space:normal}
 :focus-visible{outline:3px solid #e8a13a;outline-offset:2px;border-radius:.35rem}
-img,table{max-width:100%}
+img,table,svg,video{max-width:100%}
+/* Intro animation (IntroAnimation.tsx). Transform/opacity only, so it is
+   RTL-safe and cheap on low-end phones; the global reduced-motion rule
+   above collapses these durations, and the component also skips itself. */
+@keyframes sd-intro-in{from{opacity:0;transform:scale(.82)}to{opacity:1;transform:scale(1)}}
+@keyframes sd-intro-glow{0%,100%{filter:drop-shadow(0 0 0 rgb(232 161 58 / 0))}50%{filter:drop-shadow(0 0 26px rgb(232 161 58 / .55))}}
+@keyframes sd-intro-rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@keyframes sd-intro-out{to{opacity:0;visibility:hidden}}
+.animate-intro-logo{animation:sd-intro-in .9s ease-out both,sd-intro-glow 2.2s ease-in-out .9s infinite}
+.animate-intro-rise{animation:sd-intro-rise .7s ease-out both}
+.animate-intro-out{animation:sd-intro-out .45s ease-in both}
+@keyframes sd-drawer-in{from{transform:translateX(-100%)}to{transform:translateX(0)}}
+[dir="rtl"] .animate-drawer{animation-name:sd-drawer-in-rtl}
+@keyframes sd-drawer-in-rtl{from{transform:translateX(100%)}to{transform:translateX(0)}}
+.animate-drawer{animation:sd-drawer-in .28s ease-out both}

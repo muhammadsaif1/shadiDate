@@ -1,9 +1,10 @@
 "use client";
 import { useEffect, useRef } from "react";
+import { useLang } from "./LanguageProvider";
 
 /** Accessible confirmation dialog replacing window.confirm. */
 export default function ConfirmDialog({
-  open, title, message, confirmLabel = "Confirm", cancelLabel = "Cancel",
+  open, title, message, confirmLabel, cancelLabel,
   danger = false, loading = false, onConfirm, onClose,
 }: {
   open: boolean; title: string; message: string;
@@ -11,6 +12,7 @@ export default function ConfirmDialog({
   danger?: boolean; loading?: boolean;
   onConfirm: () => void; onClose: () => void;
 }) {
+  const { t } = useLang();
   const confirmRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -30,13 +32,13 @@ export default function ConfirmDialog({
         <p className="text-sm text-muted">{message}</p>
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <button type="button" className="btn-ghost" onClick={onClose}
-            disabled={loading}>{cancelLabel}</button>
+            disabled={loading}>{cancelLabel ?? t("cancel")}</button>
           <button type="button" ref={confirmRef} onClick={onConfirm}
             disabled={loading}
             className={danger
               ? "btn bg-red-600 hover:bg-red-700"
               : "btn"}>
-            {loading ? "Please wait…" : confirmLabel}
+            {loading ? t("pleaseWait") : confirmLabel ?? t("confirm")}
           </button>
         </div>
       </div>

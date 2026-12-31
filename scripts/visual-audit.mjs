@@ -4,7 +4,8 @@
  *  Usage: node scripts/visual-audit.mjs [baseUrl] */
 const base = process.argv[2] || "http://localhost:3000";
 const pages = ["/", "/vendors", "/planner", "/notifications", "/plan",
-  "/register", "/privacy", "/admin/analytics", "/dashboard", "/login", "/help"];
+  "/register", "/privacy", "/admin/analytics", "/dashboard", "/login", "/help",
+  "/disputes", "/admin/disputes"];
 let failed = 0;
 for (const p of pages) {
   const res = await fetch(base + p);

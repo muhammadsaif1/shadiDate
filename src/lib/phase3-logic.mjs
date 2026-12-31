@@ -161,6 +161,14 @@ const TEMPLATES = {
     ur: "بکنگ {code} کی یاد دہانی: تقریب {date} کو ہے۔ تقریب سے پہلے بقایا ادا کریں۔" },
   dispute_opened: { en: "A dispute was opened on booking {code}. Our team will review it.",
     ur: "بکنگ {code} پر تنازع کھل گیا ہے۔ ہماری ٹیم جائزہ لے گی۔" },
+  dispute_updated: { en: "There is an update on the dispute for booking {code}. Please review and respond.",
+    ur: "بکنگ {code} کے تنازع پر نئی معلومات ہیں۔ براہ کرم جائزہ لیں اور جواب دیں۔" },
+  dispute_resolved: { en: "The dispute for booking {code} has been decided. Open it to see the result.",
+    ur: "بکنگ {code} کے تنازع کا فیصلہ ہو گیا ہے۔ نتیجہ دیکھنے کے لیے اسے کھولیں۔" },
+  payment_verified: { en: "Your payment for booking {code} was verified. Thank you.",
+    ur: "بکنگ {code} کی ادائیگی کی تصدیق ہو گئی ہے۔ شکریہ۔" },
+  payment_rejected: { en: "Your payment for booking {code} could not be verified. Please check and resubmit.",
+    ur: "بکنگ {code} کی ادائیگی کی تصدیق نہیں ہو سکی۔ براہ کرم جانچ کر دوبارہ جمع کریں۔" },
 };
 /** @param {string} kind @param {Record<string,unknown>} [vars] @param {string} [lang] */
 export function renderTemplate(kind, vars = {}, lang = "en") {

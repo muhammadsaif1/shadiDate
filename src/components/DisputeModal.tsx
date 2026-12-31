@@ -2,15 +2,9 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useToast } from "@/components/Toast";
+import { useLang } from "@/components/LanguageProvider";
 import { validateDisputeInput, DISPUTE_CATEGORIES } from "@/lib/chat-logic.mjs";
-
-const CATEGORY_LABELS: Record<string, string> = {
-  service_not_provided: "Service not provided",
-  quality: "Quality problem",
-  payment: "Payment / token problem",
-  cancellation: "Cancellation problem",
-  other: "Other",
-};
+import { dispT, dispCategory, dispError, type DispKey } from "@/lib/i18n-disputes";
 
 /** Open a structured dispute on a booking, with optional evidence file. */
 export default function DisputeModal({
@@ -20,6 +14,8 @@ export default function DisputeModal({
   onClose: () => void; onSubmitted?: (disputeId: string) => void;
 }) {
   const { toast } = useToast();
+  const { lang } = useLang();
+  const t = (k: DispKey) => dispT(lang, k);
   const [subject, setSubject] = useState("");
   const [category, setCategory] = useState("service_not_provided");
   const [description, setDescription] = useState("");
@@ -38,9 +34,9 @@ export default function DisputeModal({
 
   async function submit() {
     const v = validateDisputeInput({ subject, category, description });
-    if (!v.ok) { setError(v.error ?? "Check dispute details"); return; }
+    if (!v.ok) { setError(t("invalidDetails")); return; }
     if (file && file.size > 5 * 1024 * 1024) {
-      setError("Evidence file must be 5 MB or smaller"); return;
+      setError(t("evidenceTooBig")); return;
     }
     setLoading(true); setError("");
     try {
@@ -51,64 +47,65 @@ export default function DisputeModal({
       });
       const d = await res.json().catch(() => ({}));
       if (!res.ok || !d.disputeId) {
-        setError(d.error ?? "Could not open dispute"); return;
+        setError(dispError(lang, d, "createFailed")); return;
       }
       if (file) {
         const form = new FormData(); form.append("file", file);
         const up = await fetch(`/api/disputes/${d.disputeId}/evidence`,
           { method: "POST", body: form });
-        if (!up.ok) toast("Dispute opened, but evidence upload failed — add it from the dispute page");
+        if (!up.ok) toast(t("evidenceAfterFailed"));
       }
-      toast("Dispute opened — our team will review it");
+      toast(t("openedToast"));
       onSubmitted?.(d.disputeId);
       onClose();
-    } catch { setError("Could not open dispute — check your connection"); }
+    } catch { setError(t("createFailed")); }
     finally { setLoading(false); }
   }
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 sm:items-center"
       role="presentation" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label="Open a dispute"
+      <div role="dialog" aria-modal="true" aria-label={t("openDispute")}
         className="card max-h-[90vh] w-full max-w-lg space-y-4 overflow-y-auto"
         onClick={(e) => e.stopPropagation()}>
-        <h2 className="text-lg font-extrabold">Open a dispute</h2>
+        <h2 className="text-lg font-extrabold">{t("openDispute")}</h2>
         <p className="text-sm text-muted">
           {vendorName ? `${vendorName} · ` : ""}
-          {bookingCode ? `Booking ${bookingCode}. ` : ""}
-          Tell us what went wrong; the vendor and our team will see this.
+          {bookingCode ? `${t("booking")} ${bookingCode}. ` : ""}
+          {t("modalIntro")}
         </p>
         {error && <p role="alert" className="alert-error rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm font-semibold text-red-800 dark:border-red-800 dark:bg-red-950 dark:text-red-200">{error}</p>}
-        <label className="block text-sm font-semibold">Subject
+        <label className="block text-sm font-semibold">{t("subject")}
           <input ref={firstRef} value={subject} maxLength={160}
             onChange={(e) => setSubject(e.target.value)}
-            placeholder="e.g. Vendor did not arrive on event day" />
+            placeholder={t("subjectPlaceholder")} />
         </label>
-        <label className="block text-sm font-semibold">Category
+        <label className="block text-sm font-semibold">{t("category")}
           <select value={category} onChange={(e) => setCategory(e.target.value)}>
             {DISPUTE_CATEGORIES.map((c: string) =>
-              <option key={c} value={c}>{CATEGORY_LABELS[c] ?? c}</option>)}
+              <option key={c} value={c}>{dispCategory(lang, c)}</option>)}
           </select>
         </label>
-        <label className="block text-sm font-semibold">What happened?
+        <label className="block text-sm font-semibold">{t("whatHappened")}
           <textarea value={description} maxLength={4000} rows={5}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="Dates, promises made, what actually happened (min 10 characters)" />
+            placeholder={t("descriptionPlaceholder")} />
         </label>
         <label className="block text-sm font-semibold">
-          Evidence (optional, image/PDF up to 5 MB)
+          {t("evidenceOptional")}
           <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf"
             onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
         </label>
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <button type="button" className="btn-ghost" onClick={onClose}
-            disabled={loading}>Cancel</button>
+            disabled={loading}>{t("cancel")}</button>
           <button type="button" className="btn" onClick={submit} disabled={loading}>
-            {loading ? "Opening…" : "Open dispute"}
+            {loading ? t("opening") : t("openDispute")}
           </button>
         </div>
         <p className="text-xs text-muted">
-          Already opened one? <Link className="font-bold text-brand-700" href="/disputes">View my disputes</Link>
+          {t("alreadyOpenedOne")}{" "}
+          <Link className="font-bold text-brand-700" href="/disputes">{t("viewMyDisputes")}</Link>
         </p>
       </div>
     </div>

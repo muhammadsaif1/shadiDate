@@ -1,17 +1,21 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import Avatar from "@/components/Avatar";
+import { useLang } from "@/components/LanguageProvider";
+import { mapApiError } from "@/lib/i18n";
 
 interface ConversationItem {
   id: string; status: string; vendorName: string; otherPartyName: string;
   unread: number; lastMessageAt: string | null;
   lastMessage: { preview: string; createdAt: string; mine: boolean } | null;
 }
-const fmt = (iso: string | null) => iso
-  ? new Date(iso).toLocaleString([], { day: "numeric", month: "short",
+const fmt = (iso: string | null, lang: string) => iso
+  ? new Date(iso).toLocaleString(lang === "ur" ? "ur-PK" : [], { day: "numeric", month: "short",
       hour: "numeric", minute: "2-digit" }) : "";
 
 export default function MessagesPage() {
+  const { t, lang } = useLang();
   const [items, setItems] = useState<ConversationItem[] | null>(null);
   const [error, setError] = useState("");
   useEffect(() => {
@@ -20,53 +24,51 @@ export default function MessagesPage() {
       .then(async (r) => {
         const d = await r.json().catch(() => ({}));
         if (!alive) return;
-        if (!r.ok) { setError(d.error ?? "Could not load messages"); return; }
+        if (!r.ok) { setError(d.error ? mapApiError(lang, d.error) : t("loadMessagesFailed")); return; }
         setError(""); setItems(d.conversations ?? []);
       })
-      .catch(() => { if (alive) setError("Could not load messages — check your connection"); });
+      .catch(() => { if (alive) setError(t("loadMessagesConn")); });
     load();
-    const t = setInterval(load, 15000);
-    return () => { alive = false; clearInterval(t); };
-  }, []);
+    const timer = setInterval(load, 15000);
+    return () => { alive = false; clearInterval(timer); };
+  }, [lang, t]);
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <h1 className="text-3xl font-extrabold">Messages</h1>
+      <h1 className="text-3xl font-extrabold">{t("messages")}</h1>
       <p className="text-sm text-muted">
-        Chat with vendors before booking. Photos in chat are temporary —
-        they are deleted after 24 hours or when a conversation is closed.
+{t("messagesSub")}
       </p>
       {error && <p role="alert" className="alert-error rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm font-semibold text-red-800 dark:border-red-800 dark:bg-red-950 dark:text-red-200">{error}</p>}
       {items === null && !error && (
-        <div className="space-y-2" aria-label="Loading messages">
+        <div className="space-y-2" aria-label={t("loadingMessages")}>
           {[1, 2, 3].map((i) => <div key={i} className="skeleton h-20" />)}
         </div>)}
       {items !== null && items.length === 0 && (
         <div className="card text-sm text-muted">
-          No conversations yet.{" "}
-          <Link className="font-bold text-brand-700" href="/vendors">
-            Find a vendor and tap “Chat with vendor” →</Link>
+{t("noConversations")}<Link className="font-bold text-brand-700 dark:text-brand-100" href="/vendors">{t("findVendorChat")}</Link>
         </div>)}
       <ul className="space-y-2">
         {(items ?? []).map((c) => (
           <li key={c.id}>
             <Link href={`/messages/${c.id}`}
-              className="card flex items-center justify-between gap-3 !p-4">
-              <span className="min-w-0">
+              className="card flex items-center gap-3 !p-4">
+              <Avatar name={c.otherPartyName} size={44} />
+              <span className="min-w-0 flex-1">
                 <span className="flex flex-wrap items-center gap-2">
                   <strong className="truncate">{c.otherPartyName}</strong>
-                  {c.status === "closed" && <span className="chip">Closed</span>}
+                  {c.status === "closed" && <span className="chip">{t("closed")}</span>}
                   {c.unread > 0 && (
-                    <span className="chip" aria-label={`${c.unread} unread`}>
-                      {c.unread} new</span>)}
+                    <span className="chip" aria-label={t("unreadMessages", { count: c.unread })}>
+                      {t("unreadNew", { count: c.unread })}</span>)}
                 </span>
                 <span className="block truncate text-sm text-muted">
                   {c.lastMessage
-                    ? `${c.lastMessage.mine ? "You: " : ""}${c.lastMessage.preview}`
-                    : "No messages yet — say Assalamualaikum!"}
+                    ? `${c.lastMessage.mine ? t("youPrefix") : ""}${c.lastMessage.preview}`
+                    : t("noMessagesSalam")}
                 </span>
               </span>
-              <span className="shrink-0 text-xs text-muted">
-                {fmt(c.lastMessage?.createdAt ?? c.lastMessageAt)}</span>
+              <span className="ms-auto shrink-0 text-xs text-muted">
+                {fmt(c.lastMessage?.createdAt ?? c.lastMessageAt, lang)}</span>
             </Link>
           </li>))}
       </ul>

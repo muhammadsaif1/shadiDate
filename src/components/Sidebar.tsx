@@ -2,44 +2,48 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { useLang } from "./LanguageProvider";
+import type { StringKey } from "@/lib/i18n";
 
 export type SidebarRole = "user" | "vendor" | "admin";
 
-interface NavLink { href: string; label: string; icon: string }
+interface NavLink { href: string; labelKey: StringKey; icon: string }
 
 const LINKS: Record<SidebarRole, NavLink[]> = {
   user: [
-    { href: "/dashboard", label: "Dashboard", icon: "grid" },
-    { href: "/vendors", label: "Explore Vendors", icon: "search" },
-    { href: "/dashboard", label: "My Bookings", icon: "calendar" },
-    { href: "/messages", label: "Messages", icon: "chat" },
-    { href: "/disputes", label: "My Disputes", icon: "shield" },
-    { href: "/planner", label: "Planner", icon: "list" },
-    { href: "/settings", label: "Settings", icon: "gear" },
+    { href: "/dashboard", labelKey: "dashboard", icon: "grid" },
+    { href: "/vendors", labelKey: "exploreVendors", icon: "search" },
+    { href: "/dashboard", labelKey: "myBookings", icon: "calendar" },
+    { href: "/messages", labelKey: "messages", icon: "chat" },
+    { href: "/disputes", labelKey: "myDisputes", icon: "shield" },
+    { href: "/planner", labelKey: "planner", icon: "list" },
+    { href: "/settings", labelKey: "settings", icon: "gear" },
   ],
   vendor: [
-    { href: "/vendor", label: "Dashboard", icon: "grid" },
-    { href: "/vendor", label: "My Packages", icon: "package" },
-    { href: "/vendor/promotions", label: "Promotions", icon: "star" },
-    { href: "/vendor/payouts", label: "Payouts", icon: "wallet" },
-    { href: "/messages", label: "Messages", icon: "chat" },
-    { href: "/disputes", label: "Disputes", icon: "shield" },
-    { href: "/settings", label: "Profile Settings", icon: "gear" },
+    { href: "/vendor", labelKey: "dashboard", icon: "grid" },
+    { href: "/vendor", labelKey: "myPackages", icon: "package" },
+    { href: "/vendor/promotions", labelKey: "promotions", icon: "star" },
+    { href: "/vendor/bank-accounts", labelKey: "bankAccounts", icon: "wallet" },
+    { href: "/vendor/payouts", labelKey: "payouts", icon: "wallet" },
+    { href: "/messages", labelKey: "messages", icon: "chat" },
+    { href: "/disputes", labelKey: "disputes", icon: "shield" },
+    { href: "/settings", labelKey: "profileSettings", icon: "gear" },
   ],
   admin: [
-    { href: "/admin", label: "Dashboard", icon: "grid" },
-    { href: "/admin/users", label: "Users", icon: "users" },
-    { href: "/admin/vendors", label: "Vendors", icon: "store" },
-    { href: "/admin/payments", label: "Payments", icon: "card" },
-    { href: "/admin/nic-review", label: "NIC Review", icon: "id" },
-    { href: "/admin/disputes", label: "Disputes", icon: "shield" },
-    { href: "/admin/analytics", label: "Analytics", icon: "chart" },
-    { href: "/admin/settings", label: "Settings", icon: "gear" },
+    { href: "/admin", labelKey: "dashboard", icon: "grid" },
+    { href: "/admin/users", labelKey: "users", icon: "users" },
+    { href: "/admin/vendors", labelKey: "vendors", icon: "store" },
+    { href: "/admin/payments", labelKey: "payments", icon: "card" },
+    { href: "/admin/payment-accounts", labelKey: "paymentAccounts", icon: "wallet" },
+    { href: "/admin/nic-review", labelKey: "nicReview", icon: "id" },
+    { href: "/admin/disputes", labelKey: "disputes", icon: "shield" },
+    { href: "/admin/analytics", labelKey: "analytics", icon: "chart" },
+    { href: "/admin/settings", labelKey: "settings", icon: "gear" },
   ],
 };
 
-const ROLE_LABEL: Record<SidebarRole, string> = {
-  user: "My account", vendor: "Vendor desk", admin: "Admin",
+const ROLE_LABEL_KEY: Record<SidebarRole, StringKey> = {
+  user: "roleUser", vendor: "roleVendor", admin: "roleAdmin",
 };
 
 /** Simple inline SVG icons (stroke = currentColor, 24×24). */
@@ -81,6 +85,8 @@ function Icon({ name }: { name: string }) {
  * Active link = longest matching href; first of any duplicate href wins.
  */
 export default function Sidebar({ role }: { role: SidebarRole }) {
+  const { t, dir } = useLang();
+  const roleLabel = t(ROLE_LABEL_KEY[role]);
   const pathname = usePathname() ?? "";
   const links = LINKS[role];
   const [collapsed, setCollapsed] = useState(false);
@@ -117,21 +123,21 @@ export default function Sidebar({ role }: { role: SidebarRole }) {
   const firstBestIndex = links.findIndex((l) => l.href === bestHref);
 
   const nav = (showLabels: boolean) => (
-    <nav aria-label={`${ROLE_LABEL[role]} navigation`} className="space-y-1">
+    <nav aria-label={t("sidebarNavAria", { role: roleLabel })} className="space-y-1">
       {links.map((link, i) => {
         const active = i === firstBestIndex;
         return (
-          <Link key={`${link.href}-${link.label}`} href={link.href}
+          <Link key={`${link.href}-${link.labelKey}`} href={link.href}
             aria-current={active ? "page" : undefined}
-            aria-label={showLabels ? undefined : link.label}
-            title={showLabels ? undefined : link.label}
+            aria-label={showLabels ? undefined : t(link.labelKey)}
+            title={showLabels ? undefined : t(link.labelKey)}
             className={`flex min-h-[44px] items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold transition ${
               showLabels ? "" : "justify-center px-2"
             } ${active
               ? "bg-brand-600 text-white"
               : "text-body hover:bg-brand-100 hover:text-brand-700 dark:hover:bg-brand-800 dark:hover:text-brand-100"}`}>
             <Icon name={link.icon} />
-            {showLabels && <span>{link.label}</span>}
+            {showLabels && <span>{t(link.labelKey)}</span>}
           </Link>
         );
       })}
@@ -143,25 +149,25 @@ export default function Sidebar({ role }: { role: SidebarRole }) {
       {/* Mobile bar + drawer */}
       <div className="no-print mb-4 flex items-center justify-between md:hidden">
         <span className="text-sm font-extrabold uppercase tracking-wide text-muted">
-          {ROLE_LABEL[role]}
+          {roleLabel}
         </span>
         <button type="button" className="btn-ghost px-3 py-1.5 text-sm"
-          aria-expanded={drawerOpen} aria-label="Open menu"
+          aria-expanded={drawerOpen} aria-label={t("openMenu")}
           onClick={() => setDrawerOpen(true)}>
-          <Icon name="menu" /> Menu
+          <Icon name="menu" /> {t("menu")}
         </button>
       </div>
       {drawerOpen && (
         <div className="no-print fixed inset-0 z-50 md:hidden">
-          <button type="button" aria-label="Close menu"
+          <button type="button" aria-label={t("closeMenu")}
             className="absolute inset-0 h-full w-full bg-black/50"
             onClick={() => setDrawerOpen(false)} />
-          <aside className="absolute inset-y-0 left-0 w-72 max-w-[85vw] overflow-y-auto bg-raised p-4 shadow-soft"
-            aria-label={`${ROLE_LABEL[role]} menu`}>
+          <aside className="animate-drawer absolute inset-y-0 start-0 w-72 max-w-[85vw] overflow-y-auto bg-raised p-4 shadow-soft"
+            aria-label={`${roleLabel} menu`}>
             <div className="mb-4 flex items-center justify-between">
-              <strong>{ROLE_LABEL[role]}</strong>
+              <strong>{roleLabel}</strong>
               <button type="button" className="btn-ghost px-2.5 py-1.5"
-                aria-label="Close menu" onClick={() => setDrawerOpen(false)}>
+                aria-label={t("closeMenu")} onClick={() => setDrawerOpen(false)}>
                 <Icon name="close" />
               </button>
             </div>
@@ -171,21 +177,21 @@ export default function Sidebar({ role }: { role: SidebarRole }) {
       )}
 
       {/* Desktop sidebar */}
-      <aside aria-label={`${ROLE_LABEL[role]} sidebar`}
+      <aside aria-label={`${roleLabel} sidebar`}
         className={`no-print sticky top-24 hidden shrink-0 self-start rounded-2xl bg-raised p-3 shadow-soft ring-1 ring-line transition-[width] md:block ${
           collapsed ? "w-[76px]" : "w-60"}`}>
         <div className={`mb-3 flex items-center ${collapsed ? "justify-center" : "justify-between px-2"}`}>
           {!collapsed && (
             <span className="text-xs font-extrabold uppercase tracking-wide text-muted">
-              {ROLE_LABEL[role]}
+              {roleLabel}
             </span>
           )}
           <button type="button" onClick={toggleCollapsed}
             aria-expanded={!collapsed}
-            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-label={collapsed ? t("expandSidebar") : t("collapseSidebar")}
+            title={collapsed ? t("expandSidebar") : t("collapseSidebar")}
             className="btn-ghost min-h-[40px] px-2 py-1">
-            <Icon name={collapsed ? "expand" : "collapse"} />
+            <span className={dir === "rtl" ? "-scale-x-100 inline-flex" : "inline-flex"}><Icon name={collapsed ? "expand" : "collapse"} /></span>
           </button>
         </div>
         {nav(!collapsed)}

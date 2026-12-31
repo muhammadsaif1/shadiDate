@@ -5,15 +5,16 @@ import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/env";
 import { validateEmail, loginThrottleDelayMs, safeNextPath } from "@/lib/auth-logic.mjs";
+import { useLang } from "@/components/LanguageProvider";
+import { mapApiError } from "@/lib/i18n";
 
 const ALERT_ERROR =
   "alert-error rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800 dark:border-red-800 dark:bg-red-950 dark:text-red-100";
 const ALERT_OK =
   "rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-100";
-const GENERIC_ERROR =
-  "We couldn't sign you in. Check your email and password and try again. If you just registered, confirm your email first.";
 
 export default function LoginPage() {
+  const { t, lang } = useLang();
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -38,7 +39,7 @@ export default function LoginPage() {
     return () => clearInterval(id);
   }, [waitUntil]);
 
-  function fail(message = GENERIC_ERROR) {
+  function fail(message = t("loginGenericError")) {
     const nextFailures = failures + 1;
     setFailures(nextFailures);
     const delay = loginThrottleDelayMs(nextFailures);
@@ -55,7 +56,7 @@ export default function LoginPage() {
         body: JSON.stringify({ email: normalisedEmail }),
       });
       if (res.status === 429) {
-        setError("Too many sign-in attempts. Please wait a few minutes and try again.");
+        setError(t("tooManySignIn"));
         return false;
       }
     } catch { /* fail open */ }
@@ -63,7 +64,7 @@ export default function LoginPage() {
   }
 
   function notConfigured() {
-    setError("Sign-in is not configured yet. Please try again later.");
+    setError(t("signInNotConfigured"));
   }
 
   async function google() {
@@ -76,8 +77,8 @@ export default function LoginPage() {
         provider: "google",
         options: { redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextRef.current)}` },
       });
-      if (err) fail("Google sign-in could not be started. Please try again.");
-    } catch { fail("Google sign-in could not be started. Please try again."); }
+      if (err) fail(t("googleStartFailed"));
+    } catch { fail(t("googleStartFailed")); }
     finally { setBusy(false); }
   }
 
@@ -86,8 +87,8 @@ export default function LoginPage() {
     setError(""); setNotice("");
     if (waitLeft > 0) return;
     const checked = validateEmail(email);
-    if (!checked.ok) { setError(checked.error); return; }
-    if (!password) { setError("Enter your password"); return; }
+    if (!checked.ok) { setError(mapApiError(lang, checked.error)); return; }
+    if (!password) { setError(t("enterPassword")); return; }
     if (!isSupabaseConfigured) return notConfigured();
     setBusy(true);
     try {
@@ -97,9 +98,7 @@ export default function LoginPage() {
         email: checked.value, password,
       });
       if (err) {
-        fail(err.status === 429
-          ? "Too many sign-in attempts. Please wait a few minutes and try again."
-          : GENERIC_ERROR);
+        fail(err.status === 429 ? t("tooManySignIn") : t("loginGenericError"));
         return;
       }
       router.push(nextRef.current);
@@ -111,7 +110,7 @@ export default function LoginPage() {
   async function magicLink() {
     setError(""); setNotice("");
     const checked = validateEmail(email);
-    if (!checked.ok) { setError(checked.error); return; }
+    if (!checked.ok) { setError(mapApiError(lang, checked.error)); return; }
     if (!isSupabaseConfigured) return notConfigured();
     setBusy(true);
     try {
@@ -127,58 +126,58 @@ export default function LoginPage() {
     } catch { /* same generic notice either way: no user enumeration */ }
     finally {
       setBusy(false);
-      setNotice("If an account exists for that email, a sign-in link is on its way. Check your inbox.");
+      setNotice(t("magicLinkSent"));
     }
   }
 
   return (
     <div className="mx-auto max-w-md space-y-4">
-      <h1 className="text-3xl font-extrabold">Login</h1>
+      <h1 className="text-3xl font-extrabold">{t("login")}</h1>
       <div className="card space-y-4">
         <button type="button" className="btn w-full" onClick={google} disabled={busy}>
-          Continue with Google
+          {t("continueGoogle")}
         </button>
         <div className="flex items-center gap-3 text-sm text-muted" aria-hidden="true">
-          <span className="h-px flex-1 bg-line" />or<span className="h-px flex-1 bg-line" />
+          <span className="h-px flex-1 bg-line" />{t("or")}<span className="h-px flex-1 bg-line" />
         </div>
         <form onSubmit={passwordLogin} className="space-y-3" noValidate>
-          <label className="block text-sm font-semibold">Email
-            <input type="email" autoComplete="email" placeholder="you@example.com"
+          <label className="block text-sm font-semibold">{t("email")}
+            <input type="email" autoComplete="email" placeholder={t("emailPh")} className="ltr"
               value={email} onChange={(e) => setEmail(e.target.value)} />
           </label>
-          <label className="block text-sm font-semibold">Password
+          <label className="block text-sm font-semibold">{t("password")}
             <span className="relative block">
               <input type={showPassword ? "text" : "password"}
-                autoComplete="current-password" placeholder="Your password"
+                autoComplete="current-password" placeholder={t("passwordPh")}
                 className="pe-20"
                 value={password} onChange={(e) => setPassword(e.target.value)} />
               <button type="button"
-                className="absolute inset-y-0 right-1 my-auto min-h-[40px] rounded-lg px-3 text-sm font-semibold text-brand-700 hover:bg-brand-100 dark:text-brand-100 dark:hover:bg-brand-800"
-                aria-label={showPassword ? "Hide password" : "Show password"}
+                className="absolute inset-y-0 end-1 my-auto min-h-[40px] rounded-lg px-3 text-sm font-semibold text-brand-700 hover:bg-brand-100 dark:text-brand-100 dark:hover:bg-brand-800"
+                aria-label={showPassword ? t("hidePassword") : t("showPassword")}
                 aria-pressed={showPassword}
                 onClick={() => setShowPassword((s) => !s)}>
-                {showPassword ? "Hide" : "Show"}
+                {showPassword ? t("hide") : t("show")}
               </button>
             </span>
           </label>
           <button className="btn w-full" disabled={busy || waitLeft > 0}>
-            {waitLeft > 0 ? `Wait ${waitLeft}s before trying again`
-              : busy ? "Signing in…" : "Login"}
+            {waitLeft > 0 ? t("waitRetry", { seconds: waitLeft })
+              : busy ? t("signingIn") : t("login")}
           </button>
         </form>
         <button type="button" className="btn-ghost w-full" onClick={magicLink} disabled={busy}>
-          Email me a sign-in link instead
+          {t("magicLink")}
         </button>
         {error && <p role="alert" className={ALERT_ERROR}>{error}</p>}
         {notice && <p role="status" className={ALERT_OK}>{notice}</p>}
         <p className="text-center text-sm text-muted">
-          New to ShadiDate?{" "}
+          {t("newHere")}{" "}
           <Link href="/register" className="font-bold text-brand-700 underline dark:text-brand-100">
-            Create an account
+            {t("createAccountLink")}
           </Link>
         </p>
         <p className="text-xs text-muted">
-          You can browse freely. NIC verification is required before booking or listing as a vendor.
+          {t("browseFreeNote")}
         </p>
       </div>
     </div>

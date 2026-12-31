@@ -4,8 +4,12 @@ import { useMemo, useState } from "react";
 import type { Vendor } from "@/lib/types";
 import { pkr } from "@/lib/format";
 import AvailabilityCalendar from "@/components/AvailabilityCalendar";
-export default function BookingForm({ vendor, live, initialDate }:
-  { vendor: Vendor; live: boolean; initialDate?: string }) {
+import PaymentPanel from "../payment-panel";
+import { useLang } from "@/components/LanguageProvider";
+import { payT } from "@/lib/i18n-payments";
+export default function BookingForm({ vendor, live, initialDate, isOwnVendor = false }:
+  { vendor: Vendor; live: boolean; initialDate?: string; isOwnVendor?: boolean }) {
+  const { lang } = useLang();
   const packages = useMemo(() => vendor.packages.length ? vendor.packages
     : [{ id: "start", name: "Starting package", description: "", pricePkr: vendor.startingPricePkr }],
     [vendor.packages, vendor.startingPricePkr]);
@@ -13,13 +17,12 @@ export default function BookingForm({ vendor, live, initialDate }:
   const [packageId, setPackageId] = useState(packages[0].id);
   const [guests, setGuests] = useState("");
   const [name, setName] = useState("");
-  const [method, setMethod] = useState("easypaisa");
-  const [reference, setReference] = useState("");
   const [coupon, setCoupon] = useState("");
   const [discount, setDiscount] = useState(0);
   const [couponMsg, setCouponMsg] = useState("");
   const [msg, setMsg] = useState<{ kind: "success" | "error" | "info"; text: string } | null>(null);
   const [bookedCode, setBookedCode] = useState("");
+  const [bookedId, setBookedId] = useState("");
   const [needsLogin, setNeedsLogin] = useState(false);
   const [busy, setBusy] = useState(false);
   const pkg = useMemo(() => packages.find((p) => p.id === packageId) ?? packages[0], [packages, packageId]);
@@ -41,13 +44,14 @@ export default function BookingForm({ vendor, live, initialDate }:
     try {
       const res = await fetch("/api/bookings", { method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ vendorSlug: vendor.slug, packageId, eventDate: date,
-          guestCount: guests ? Number(guests) : undefined, method,
-          paymentReference: reference, customerName: name || undefined,
+          guestCount: guests ? Number(guests) : undefined, method: "bank",
+          paymentReference: "", customerName: name || undefined,
           couponCode: discount > 0 ? coupon.trim() : undefined }) });
       const data = await res.json().catch(() => ({}));
       if (res.status === 401) setNeedsLogin(true);
       if (!res.ok) throw new Error(data.error ?? "Booking failed");
       setBookedCode(data.booking.code);
+      setBookedId(data.booking.id ?? "");
       setMsg({ kind: "success",
         text: `${data.booking.note} Booking code: ${data.booking.code}. ${data.booking.instructions}` });
     } catch (err) {
@@ -60,6 +64,7 @@ export default function BookingForm({ vendor, live, initialDate }:
       <div className="space-y-4">
         <h1 className="break-words text-3xl font-extrabold">Book {vendor.businessName}</h1>
         {!live && <p className="alert-warning">Bookings are not open yet for this vendor — please check back soon.</p>}
+        {isOwnVendor && <p role="alert" className="alert-warning">{payT(lang, "selfBooking")}</p>}
         <AvailabilityCalendar blockedDates={vendor.blockedDates} bookedDates={vendor.bookedDates}
           selected={date || undefined} onSelect={setDate} />
       </div>
@@ -88,15 +93,10 @@ export default function BookingForm({ vendor, live, initialDate }:
           <input value={name} onChange={(e) => setName(e.target.value)} maxLength={120} placeholder="Full name" /></label>
         <label className="block text-sm font-semibold">Guests (optional)
           <input type="number" min={1} max={10000} value={guests} onChange={(e) => setGuests(e.target.value)} /></label>
-        <label className="block text-sm font-semibold">Token payment method
-          <select value={method} onChange={(e) => setMethod(e.target.value)}>
-            <option value="easypaisa">Easypaisa</option><option value="jazzcash">JazzCash</option>
-            <option value="bank">Bank transfer</option>
-          </select></label>
-        <label className="block text-sm font-semibold">Transaction reference (after paying)
-          <input value={reference} onChange={(e) => setReference(e.target.value)} maxLength={80}
-            placeholder="e.g. TID / reference number" /></label>
-        <button className="btn w-full" disabled={busy || !live}>{busy ? "Booking…" : `Book with ${pkr(token)} token`}</button>
+        <p className="rounded-xl bg-brand-50 p-3 text-sm text-muted dark:bg-brand-800 dark:text-brand-100">
+          {payT(lang, "bookingPaymentNote")}
+        </p>
+        <button className="btn w-full" disabled={busy || !live || isOwnVendor}>{busy ? "Booking…" : `Book with ${pkr(token)} token`}</button>
         {msg && <p role={msg.kind === "error" ? "alert" : "status"} className={`alert-${msg.kind}`}>{msg.text}</p>}
         {needsLogin && <Link href="/login" className="btn w-full">Login to book</Link>}
         {bookedCode && (
@@ -110,5 +110,9 @@ export default function BookingForm({ vendor, live, initialDate }:
         </p>
         <Link href="/verify-nic" className="btn-ghost w-full">Verify NIC</Link>
       </form>
+      {bookedId && (
+        <div className="lg:col-span-2">
+          <PaymentPanel bookingId={bookedId} />
+        </div>)}
     </div>);
 }

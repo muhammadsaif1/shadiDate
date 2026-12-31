@@ -5,7 +5,8 @@ const routes = ["/","/vendors","/vendors?city=Hyderabad","/plan","/compare","/lo
   "/api/health","/api/vendors","/register","/privacy","/terms","/help",
   "/contract/SD-TEST","/planner","/notifications",
   "/vendor/payouts","/admin/analytics","/dashboard","/guides","/guides/hyderabad",
-  "/faq","/for-vendors","/offline","/manifest.webmanifest","/admin/settings"];
+  "/faq","/for-vendors","/offline","/manifest.webmanifest","/admin/settings",
+  "/disputes","/admin/disputes"];
 let failed = 0;
 for (const r of routes) {
   try {
@@ -40,6 +41,18 @@ const wh = await fetch(base + "/api/webhooks/payment", { method: "POST",
 const whOk = [401, 503].includes(wh.status); // unsigned/unconfigured must fail closed
 console.log(`${whOk ? "OK " : "FAIL"} ${wh.status} POST /api/webhooks/payment (fail-closed)`);
 if (!whOk) failed++;
+// Disputes fail closed without auth/config (401/503), never 500/blank.
+for (const [label, path, init] of [
+  ["GET /api/disputes", "/api/disputes", undefined],
+  ["GET /api/admin/disputes", "/api/admin/disputes", undefined],
+  ["POST /api/disputes", "/api/disputes", { method: "POST",
+    headers: { "Content-Type": "application/json" }, body: "{}" }],
+]) {
+  const r = await fetch(base + path, init);
+  const ok = [400, 401, 403, 503].includes(r.status);
+  console.log(`${ok ? "OK " : "FAIL"} ${r.status} ${label} (fail-closed)`);
+  if (!ok) failed++;
+}
 const home = await fetch(base + "/");
 const csp = home.headers.get("content-security-policy") || "";
 const cspOk = csp.includes("nonce-") && !/script-src[^;]*unsafe-inline/.test(csp);

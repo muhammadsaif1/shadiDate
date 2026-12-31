@@ -53,6 +53,19 @@ export async function POST(request: Request) {
     const { getSessionUser, isNicVerified } = await import("@/lib/auth-guards");
     const user = await getSessionUser();
     if (!user) return unauthorized();
+    // Self-booking ban (Phase 6): a vendor owner can never book their own
+    // vendor. Frontend hides the action; DB trigger in 0007 is backstop.
+    {
+      const { createAdminClient } = await import("@/lib/supabase/admin");
+      const { data: ownerRow } = await createAdminClient().from("vendors")
+        .select("owner_id").eq("id", vendor.id).maybeSingle();
+      const { selfBookingGuard } = await import("@/lib/bank-logic.mjs");
+      if (!selfBookingGuard(user.id, ownerRow?.owner_id).ok)
+        return NextResponse.json({
+          error: "This is your own vendor listing, so you cannot book it yourself.",
+          errorUr: "یہ آپ کی اپنی وینڈر لسٹنگ ہے، اس لیے آپ خود اسے بک نہیں کر سکتے۔",
+          code: "self_booking" }, { status: 403 });
+    }
     if (!(await isNicVerified(user.id)))
       return NextResponse.json({ error: "NIC verification required before booking" }, { status: 403 });
     const { createClient } = await import("@/lib/supabase/server");

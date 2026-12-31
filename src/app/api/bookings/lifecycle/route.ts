@@ -77,10 +77,15 @@ export async function POST(request: Request) {
       // Delegate to the disputes table (source of truth since Phase 5);
       // fall back to the legacy booking columns if no dispute row exists.
       const now = new Date().toISOString();
-      await admin.from("disputes").update({
+      const { error: dispError } = await admin.from("disputes").update({
         status: "resolved", resolution: reason!.slice(0, 4000),
         resolved_at: now, updated_at: now,
-      }).eq("booking_id", bid).in("status", ["open", "under_review"]);
+      }).eq("booking_id", bid)
+        .in("status", ["open", "under_review", "awaiting_user", "awaiting_vendor"]);
+      // Pre-0006 the disputes table may not exist; legacy columns below
+      // remain the fallback. Any other error is real and must surface.
+      if (dispError && !["42P01", "PGRST205"].includes(dispError.code ?? ""))
+        return serverError();
       const { error } = await admin.from("bookings").update({
         dispute_status: "resolved", dispute_resolution: reason!.slice(0, 500),
         dispute_resolved_at: now,

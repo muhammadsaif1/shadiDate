@@ -9,6 +9,8 @@ import {
   isOtpCode, otpCooldownRemainingMs, otpAttemptsLeft, isOtpLocked,
   isDuplicateSignupUser, safeNextPath,
 } from "@/lib/auth-logic.mjs";
+import { useLang } from "@/components/LanguageProvider";
+import { mapApiError } from "@/lib/i18n";
 
 const ALERT_ERROR =
   "alert-error rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800 dark:border-red-800 dark:bg-red-950 dark:text-red-100";
@@ -23,6 +25,7 @@ const FIELD_ERROR = "mt-1 block text-sm font-semibold text-red-700 dark:text-red
  * seeds profiles, and we upsert the profile again after verification.
  */
 export default function RegisterPage() {
+  const { t, lang } = useLang();
   const router = useRouter();
   const [step, setStep] = useState<"form" | "otp">("form");
   const [fullName, setFullName] = useState("");
@@ -68,7 +71,7 @@ export default function RegisterPage() {
         body: JSON.stringify({ email: emailCheck.value, action }),
       });
       if (res.status === 429) {
-        setError("Too many attempts for this email. Please wait a while and try again.");
+        setError(t("tooManyEmail"));
         return false;
       }
     } catch { /* fail open: Supabase limits still apply */ }
@@ -88,7 +91,7 @@ export default function RegisterPage() {
   async function google() {
     setError(""); setNotice("");
     if (!isSupabaseConfigured) {
-      setError("Registration is not configured yet. Please try again later.");
+      setError(t("registerNotConfigured"));
       return;
     }
     setBusy(true);
@@ -98,8 +101,8 @@ export default function RegisterPage() {
         provider: "google",
         options: { redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextRef.current)}` },
       });
-      if (err) setError("Google sign-up could not be started. Please try again.");
-    } catch { setError("Google sign-up could not be started. Please try again."); }
+      if (err) setError(t("googleSignupFailed"));
+    } catch { setError(t("googleSignupFailed")); }
     finally { setBusy(false); }
   }
 
@@ -109,7 +112,7 @@ export default function RegisterPage() {
     setError(""); setNotice("");
     if (!formOk) return;
     if (!isSupabaseConfigured) {
-      setError("Registration is not configured yet. Please try again later.");
+      setError(t("registerNotConfigured"));
       return;
     }
     setBusy(true);
@@ -125,13 +128,11 @@ export default function RegisterPage() {
         },
       });
       if (err) {
-        setError(err.status === 429
-          ? "Too many attempts. Please wait a while and try again."
-          : "We couldn't create your account. Check your details and try again.");
+        setError(err.status === 429 ? t("tooManyAttempts") : t("createFailed"));
         return;
       }
       if (isDuplicateSignupUser(data.user)) {
-        setError("An account may already exist for this email. Try logging in instead — or use the sign-in link option there.");
+        setError(t("duplicateAccount"));
         return;
       }
       if (data.session && data.user) {
@@ -143,9 +144,9 @@ export default function RegisterPage() {
       setOtpAttempts(0);
       setCode("");
       setLastSentAt(Date.now());
-      setNotice(`We sent a 6-digit code to ${emailCheck.value}. Enter it below to confirm your account.`);
+      setNotice(t("codeSent", { email: emailCheck.value }));
     } catch {
-      setError("We couldn't create your account. Check your details and try again.");
+      setError(t("createFailed"));
     } finally { setBusy(false); }
   }
 
@@ -153,11 +154,11 @@ export default function RegisterPage() {
     e.preventDefault();
     setError(""); setNotice("");
     if (isOtpLocked(otpAttempts)) {
-      setError("Too many incorrect codes. Request a new code below.");
+      setError(t("codeLocked"));
       return;
     }
     if (!isOtpCode(code)) {
-      setError("Enter the 6-digit code from your email.");
+      setError(t("enterCode"));
       return;
     }
     setBusy(true);
@@ -169,14 +170,13 @@ export default function RegisterPage() {
       if (err || !data.user) {
         const used = otpAttempts + 1;
         setOtpAttempts(used);
-        setError(isOtpLocked(used)
-          ? "Too many incorrect codes. Request a new code below."
-          : `That code is incorrect or has expired. ${otpAttemptsLeft(used)} attempt(s) left.`);
+        setError(isOtpLocked(used) ? t("codeLocked")
+          : t("codeWrongLeft", { count: otpAttemptsLeft(used) }));
         return;
       }
       await saveProfileAndGo(data.user.id);
     } catch {
-      setError("That code is incorrect or has expired. Please try again.");
+      setError(t("codeWrong"));
     } finally { setBusy(false); }
   }
 
@@ -191,15 +191,13 @@ export default function RegisterPage() {
         type: "signup", email: emailCheck.value,
       });
       if (err) {
-        setError(err.status === 429
-          ? "Too many code requests. Please wait a while and try again."
-          : "We couldn't resend the code. Please try again.");
+        setError(err.status === 429 ? t("tooManyCodeRequests") : t("resendFailed"));
         return;
       }
       setOtpAttempts(0);
       setCode("");
       setLastSentAt(Date.now());
-      setNotice(`A new 6-digit code was sent to ${emailCheck.value}.`);
+      setNotice(t("newCodeSent", { email: emailCheck.value }));
     } catch {
       setError("We couldn't resend the code. Please try again.");
     } finally { setBusy(false); }
@@ -217,10 +215,10 @@ export default function RegisterPage() {
           onBlur={() => setTouched((t) => ({ ...t, [field]: true }))}
           onChange={(e) => setValue(e.target.value)} />
         <button type="button"
-          className="absolute inset-y-0 right-1 my-auto min-h-[40px] rounded-lg px-3 text-sm font-semibold text-brand-700 hover:bg-brand-100 dark:text-brand-100 dark:hover:bg-brand-800"
-          aria-label={show ? `Hide ${label.toLowerCase()}` : `Show ${label.toLowerCase()}`}
+          className="absolute inset-y-0 end-1 my-auto min-h-[40px] rounded-lg px-3 text-sm font-semibold text-brand-700 hover:bg-brand-100 dark:text-brand-100 dark:hover:bg-brand-800"
+          aria-label={t(show ? "hideField" : "showField", { field: label })}
           aria-pressed={show} onClick={() => setShow((s) => !s)}>
-          {show ? "Hide" : "Show"}
+          {show ? t("hide") : t("show")}
         </button>
       </span>
     </label>
@@ -235,90 +233,88 @@ export default function RegisterPage() {
   return (
     <div className="mx-auto max-w-md space-y-4">
       <h1 className="text-3xl font-extrabold">
-        {step === "otp" ? "Confirm your email" : "Create your account"}
+        {step === "otp" ? t("confirmEmailTitle") : t("createAccountTitle")}
       </h1>
       <div className="card space-y-4">
         {step === "form" ? (
           <>
             <button type="button" className="btn w-full" onClick={google} disabled={busy}>
-              Continue with Google
+              {t("continueGoogle")}
             </button>
             <div className="flex items-center gap-3 text-sm text-muted" aria-hidden="true">
-              <span className="h-px flex-1 bg-line" />or<span className="h-px flex-1 bg-line" />
+              <span className="h-px flex-1 bg-line" />{t("or")}<span className="h-px flex-1 bg-line" />
             </div>
             <form onSubmit={signUp} className="space-y-3" noValidate>
-              <label className="block text-sm font-semibold">Full name
-                <input type="text" autoComplete="name" placeholder="Your full name"
+              <label className="block text-sm font-semibold">{t("fullName")}
+                <input type="text" autoComplete="name" placeholder={t("fullNamePh")}
                   value={fullName}
                   onBlur={() => setTouched((t) => ({ ...t, name: true }))}
                   onChange={(e) => setFullName(e.target.value)} />
                 {showError("name") && !nameCheck.ok &&
-                  <span className={FIELD_ERROR}>{nameCheck.error}</span>}
+                  <span className={FIELD_ERROR}>{mapApiError(lang, nameCheck.error)}</span>}
               </label>
-              <label className="block text-sm font-semibold">Email
-                <input type="email" autoComplete="email" placeholder="you@example.com"
+              <label className="block text-sm font-semibold">{t("email")}
+                <input type="email" autoComplete="email" placeholder={t("emailPh")} className="ltr"
                   value={email}
                   onBlur={() => setTouched((t) => ({ ...t, email: true }))}
                   onChange={(e) => setEmail(e.target.value)} />
                 {showError("email") && !emailCheck.ok &&
-                  <span className={FIELD_ERROR}>{emailCheck.error}</span>}
+                  <span className={FIELD_ERROR}>{mapApiError(lang, emailCheck.error)}</span>}
               </label>
-              {passwordField("Password", password, setPassword,
+              {passwordField(t("password"), password, setPassword,
                 showPassword, setShowPassword, "new-password", "password")}
-              <ul className="space-y-0.5 text-sm" aria-label="Password rules">
-                {ruleRow(passwordCheck.rules.length, "At least 10 characters")}
-                {ruleRow(passwordCheck.rules.upper, "One uppercase letter")}
-                {ruleRow(passwordCheck.rules.lower, "One lowercase letter")}
-                {ruleRow(passwordCheck.rules.digit, "One number")}
+              <ul className="space-y-0.5 text-sm" aria-label={t("passwordRules")}>
+                {ruleRow(passwordCheck.rules.length, t("ruleLength"))}
+                {ruleRow(passwordCheck.rules.upper, t("ruleUpper"))}
+                {ruleRow(passwordCheck.rules.lower, t("ruleLower"))}
+                {ruleRow(passwordCheck.rules.digit, t("ruleDigit"))}
               </ul>
-              {passwordField("Confirm password", confirm, setConfirm,
+              {passwordField(t("confirmPassword"), confirm, setConfirm,
                 showConfirm, setShowConfirm, "new-password", "confirm")}
               {showError("confirm") && confirm && !confirmOk &&
-                <span className={FIELD_ERROR}>Passwords do not match</span>}
+                <span className={FIELD_ERROR}>{t("passwordsNoMatch")}</span>}
               <button className="btn w-full" disabled={busy}>
-                {busy ? "Creating account…" : "Create account"}
+                {busy ? t("creatingAccount") : t("createAccount")}
               </button>
               <p className="text-xs text-muted">
-                We will email you a 6-digit code to confirm your account.
-                NIC verification is required later, before booking or listing as a vendor.
+{t("registerNote")}
               </p>
             </form>
           </>
         ) : (
           <form onSubmit={verifyOtp} className="space-y-3" noValidate>
             <p className="text-sm text-muted">
-              Enter the 6-digit code sent to <strong className="text-body">{emailCheck.value}</strong>.
-              The code expires and can be used only once.
+{t("otpIntro", { email: emailCheck.value })}
             </p>
-            <label className="block text-sm font-semibold">Confirmation code
+            <label className="block text-sm font-semibold">{t("confirmationCode")}
               <input type="text" inputMode="numeric" autoComplete="one-time-code"
                 placeholder="123456" maxLength={6}
-                className="text-center text-2xl font-extrabold tracking-[0.4em]"
+                className="ltr text-center text-2xl font-extrabold tracking-[0.4em]"
                 value={code}
                 onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
                 disabled={isOtpLocked(otpAttempts)} />
             </label>
             <button className="btn w-full"
               disabled={busy || isOtpLocked(otpAttempts) || !isOtpCode(code)}>
-              {busy ? "Confirming…" : "Confirm account"}
+              {busy ? t("confirming") : t("confirmAccount")}
             </button>
             <button type="button" className="btn-ghost w-full"
               onClick={resend} disabled={busy || cooldownLeft > 0}>
-              {cooldownLeft > 0 ? `Resend code in ${cooldownLeft}s` : "Resend code"}
+              {cooldownLeft > 0 ? t("resendIn", { seconds: cooldownLeft }) : t("resendCode")}
             </button>
             <button type="button"
               className="w-full text-center text-sm font-semibold text-brand-700 underline dark:text-brand-100"
               onClick={() => { setStep("form"); setError(""); setNotice(""); }}>
-              Use a different email
+              {t("differentEmail")}
             </button>
           </form>
         )}
         {error && <p role="alert" className={ALERT_ERROR}>{error}</p>}
         {notice && <p role="status" className={ALERT_OK}>{notice}</p>}
         <p className="text-center text-sm text-muted">
-          Already have an account?{" "}
+          {t("alreadyAccount")}{" "}
           <Link href="/login" className="font-bold text-brand-700 underline dark:text-brand-100">
-            Login
+            {t("login")}
           </Link>
         </p>
       </div>

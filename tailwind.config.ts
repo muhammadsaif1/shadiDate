@@ -3,6 +3,11 @@ export default {
   darkMode: "class",
   content: ["./src/**/*.{ts,tsx}"],
   theme: { extend: {
+    fontFamily: {
+      // --font-urdu is Noto Nastaliq Urdu via next/font (layout.tsx);
+      // applied to body by globals.css when html[lang="ur"].
+      urdu: ["var(--font-urdu)", '"Noto Nastaliq Urdu"', "serif"],
+    },
     colors: {
       brand: {50:"#fdf4f5",100:"#fce7ea",200:"#f8cdd6",500:"#c2255c",600:"#a61e4d",700:"#862e4c",800:"#5c1a32",900:"#3d1121"},
       gold: {400:"#f3c969",500:"#e8a13a",600:"#c47f1d"},

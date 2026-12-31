@@ -2,6 +2,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/Toast";
+import { useLang } from "@/components/LanguageProvider";
+import { mapApiError } from "@/lib/i18n";
 
 /**
  * "Chat with vendor" entry point for vendor profile pages (mounted by the
@@ -14,6 +16,7 @@ export default function ChatWithVendorButton({
 }) {
   const router = useRouter();
   const { toast } = useToast();
+  const { t, lang } = useLang();
   const [loading, setLoading] = useState(false);
   async function start() {
     if (loading) return;
@@ -29,17 +32,17 @@ export default function ChatWithVendorButton({
         return;
       }
       if (!res.ok || !d.conversationId) {
-        toast(d.error ?? "Could not start chat");
+        toast(d.error ? mapApiError(lang, d.error) : t("chatStartFailed"), "error");
         return;
       }
       router.push(`/messages/${d.conversationId}`);
-    } catch { toast("Could not start chat — check your connection"); }
+    } catch { toast(t("chatStartConn"), "error"); }
     finally { setLoading(false); }
   }
   return (
     <button type="button" className={className} onClick={start} disabled={loading}
-      aria-label={vendorName ? `Chat with ${vendorName}` : "Chat with vendor"}>
-      {loading ? "Opening chat…" : "💬 Chat with vendor"}
+      aria-label={vendorName ? t("chatWithName", { name: vendorName }) : t("chatWithVendor")}>
+      {loading ? t("openingChat") : t("chatWithVendor")}
     </button>
   );
 }

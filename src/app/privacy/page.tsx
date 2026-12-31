@@ -33,6 +33,16 @@ const SECTIONS: [string, string[]][] = [
   ["Payments", [
     "Token payments are made through the payment methods shown at booking (for example Easypaisa, JazzCash or bank transfer). We store the payment reference and amount so your booking can be verified; we never ask for your bank password or card PIN.",
   ]],
+  ["Bank accounts and payment screenshots", [
+    "Vendors may save bank accounts for token payments, and ShadiDate saves its own accounts for premium-plan payments. Account numbers and IBANs are stored encrypted, shown masked in lists, and revealed in full only to the person paying for that specific booking or plan at the payment stage. They are never shown publicly or on vendor pages.",
+    "When you submit an offline payment we store the amount, method and transaction reference so an admin can manually verify the money was received. A payment screenshot is optional: if you upload one it goes to private storage, is viewable only by the verifying admin through a short-lived link, and is deleted after verification, rejection, cancellation or expiry. The screenshot link is not kept after deletion.",
+    "We never ask for your bank password, card PIN or one-time codes (OTP), and you should never share them with anyone. Payment records (amount, reference, status, reviewer) are kept for booking, dispute and accounting purposes.",
+  ]],
+  ["بینک اکاؤنٹس اور ادائیگی کے سکرین شاٹ", [
+    "وینڈرز ٹوکن ادائیگیوں کے لیے بینک اکاؤنٹس محفوظ کر سکتے ہیں، اور شادی ڈیٹ پریمیم پلان ادائیگیوں کے لیے اپنے اکاؤنٹس محفوظ کرتا ہے۔ اکاؤنٹ نمبر اور IBAN خفیہ (انکرپٹڈ) محفوظ ہوتے ہیں، فہرستوں میں ماسک شدہ نظر آتے ہیں، اور مکمل طور پر صرف اسی شخص کو دکھائے جاتے ہیں جو ادائیگی کے مرحلے پر اس مخصوص بکنگ یا پلان کی ادائیگی کر رہا ہو۔ یہ کبھی عوامی طور پر یا وینڈر صفحات پر نہیں دکھائے جاتے۔",
+    "جب آپ آف لائن ادائیگی جمع کرواتے ہیں تو ہم رقم، ذریعہ اور ٹرانزیکشن حوالہ محفوظ کرتے ہیں تاکہ ایڈمن دستی طور پر تصدیق کر سکے کہ رقم موصول ہو گئی ہے۔ ادائیگی کا سکرین شاٹ اختیاری ہے: اگر آپ اپ لوڈ کریں تو یہ نجی اسٹوریج میں جاتا ہے، صرف تصدیق کرنے والا ایڈمن مختصر مدت کے لنک سے دیکھ سکتا ہے، اور تصدیق، مسترد ہونے، منسوخی یا مدت ختم ہونے کے بعد حذف کر دیا جاتا ہے۔ حذف کے بعد سکرین شاٹ کا لنک محفوظ نہیں رکھا جاتا۔",
+    "ہم کبھی آپ کا بینک پاس ورڈ، کارڈ پن یا ون ٹائم کوڈ (OTP) نہیں مانگتے، اور آپ کو یہ کبھی کسی کے ساتھ شیئر نہیں کرنے چاہئیں۔ ادائیگی کا ریکارڈ (رقم، حوالہ، حیثیت، جائزہ لینے والا) بکنگ، تنازع اور حساب کتاب کے مقاصد کے لیے محفوظ رکھا جاتا ہے۔",
+  ]],
   ["Your choices", [
     "You can update your profile in Settings, and you can ask us to correct or delete your account data through in-app messages or the help centre. Some booking and payment records may need to be kept for a period for legal and dispute reasons.",
     "If you do not complete NIC verification, you can still browse vendors, but you cannot book or list a business.",

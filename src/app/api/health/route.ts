@@ -3,7 +3,7 @@ import { isSupabaseConfigured, serverEnv } from "@/lib/env";
 /** Health/monitoring: booleans only — never secret values or account data. */
 export async function GET() {
   return NextResponse.json({
-    ok: true, service: "shadidate", version: "phase5",
+    ok: true, service: "shadidate", version: "0.6.0",
     time: new Date().toISOString(),
     configured: {
       supabase: isSupabaseConfigured,

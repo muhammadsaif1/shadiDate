@@ -1,4 +1,4 @@
-# Wedding Vendor Calendar — ShadiDate Sindh (Phase 4)
+# Wedding Vendor Calendar — ShadiDate Sindh (Phase 6, v0.6.0)
 
 Date-first wedding vendor booking for **Hyderabad, Sukkur, Larkana, Nawabshah and
 Mirpurkhas**: families pick their wedding date and see only halls, photographers,
@@ -525,3 +525,65 @@ promotions = existing DB vendor plans + coupons; no prices/contacts invented):
 Verified Phase 5: 69/69 unit tests, typecheck clean, lint 0/0,
 production build passes (~90 routes, shared First Load JS 103 kB),
 smoke 34/34, visual-audit passed. No zero-vulnerability claim.
+
+## Phase 6 — Urdu, offline payments, disputes fix (done, migrations 0006→0007 to run)
+
+Version 0.6.0. From Muhammad's "SECOND PHASE" spec.
+
+- **Full Urdu**: 641-key EN/UR dictionary (exact parity, tested) + payments/
+  disputes dictionaries; every UI surface translated incl. API errors mapped
+  client-side; Noto Nastaliq Urdu; proper RTL (logical properties); IDs/IBAN/
+  email stay LTR-readable; language persists (localStorage + cookie, SSR
+  correct, switch without refresh/logout).
+- **Mobile Urdu bug fixed**: root cause was the skip-link `left:-9999px`
+  expanding RTL scrollable area so mobile anchored in empty overflow (only
+  fixed chat assistant visible). Clip-technique skip-link + `overflow-x:clip`
+  + regression tests.
+- **Offline payments**: vendor bank accounts CRUD (multiple, default, PK IBAN
+  mod-97 validation, AES-256-GCM encrypted, masked, never public — shown only
+  to the booking customer at payment stage); payment screen with copy-IBAN,
+  transaction ID required, screenshot OPTIONAL to private `payment-temp`
+  bucket (never Cloudinary/public), admin-only signed view, auto-delete on
+  verify/reject + daily expiry cron; admin verification dashboard (search/
+  filter/history/notes/no self-verification); premium workflow via admin
+  platform payment accounts + editable plan prices (existing DB plans, no
+  invented prices/details; empty state until admin adds an account).
+- **Self-booking blocked** in UI, booking API, and DB trigger.
+- **Disputes fixed end-to-end**: root cause of live failure was migration
+  0006 not run + errors masked as 500/404; now coded 503 setup message EN/UR
+  naming 0006/0007. Seven statuses, user/vendor/admin views, search/filter,
+  activity/audit, notifications (updated/resolved templates), eligibility.
+- **Avatar initials** (first+last) everywhere; mobile avatar-only dropdown.
+- **Opening animation** 4.5s logo intro, Skip, once per session,
+  reduced-motion safe, sound OFF by default with toggle (original vocal hum
+  `public/intro-vocal.mp3`, no instruments, no autoplay).
+- **CI hardened** (smoke fail-fast with logs, typecheck after build, no
+  secrets needed). Note: `next/font/google` fetches Nastaliq at build time —
+  fine on Vercel/GitHub; offline builds need network or self-hosting later.
+- Terms/privacy/FAQ payment policies EN+UR (offline manual verification,
+  screenshot optional/private/deleted, never share OTP/PIN, no invented legal
+  guarantees, professional-review note).
+
+### Manual configuration for Phase 6 (Muhammad) — IN ORDER
+1. Run `supabase/migrations/0006_phase5.sql` in SQL Editor (if not done).
+2. Run `supabase/migrations/0007_phase6.sql` (additive, re-runnable; bank
+   accounts, platform accounts, premium requests, payment submissions,
+   private `payment-temp` bucket, self-booking trigger, dispute statuses).
+3. Optional env: `BANK_ENCRYPTION_KEY` (32-byte base64). If unset, falls
+   back to `CNIC_ENCRYPTION_KEY`. Never change it after bank accounts exist.
+4. Admin -> Payment accounts: add your real platform account(s) for premium
+   payments (none invented). Vendors add their own bank accounts.
+5. Verify buckets `chat-temp`, `dispute-evidence`, `payment-temp` are private.
+6. Live-test: Urdu mobile switch, bank account add, booking payment submit
+   (with + without screenshot), admin verify/reject (screenshot deleted),
+   premium request->verify->active, dispute create->awaiting->reply->resolve,
+   self-booking blocked. Code-complete but untested against live Supabase
+   until migrations run.
+7. Deploy: copy changed-files ZIP over your app folder (keep `.env.local`
+   and `.git`), `git add . && git commit && git push` — Vercel auto-deploys.
+   Cron cleanup runs daily on Hobby (screenshot expiry deletion can lag up
+   to a day; decision-time deletion is immediate).
+
+Verified Phase 6: see Phase6-Implementation-Report.txt. No zero-vulnerability
+claim. Screenshot QA on real devices still pending; guide body text and
+vendor-entered content remain in their source language.
